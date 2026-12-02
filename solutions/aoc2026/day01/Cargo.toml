@@ -1,0 +1,10 @@
+[package]
+name = "aoc2026-day01-dusty-shed"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+aoc-client.workspace = true
+
+[dev-dependencies]
+indoc = "2.0.8"
