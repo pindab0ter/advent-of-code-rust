@@ -12,19 +12,14 @@ fn main() {
     println!("The robot traveled a distance of {distance}");
 }
 
-fn calculate_distance(program: &str) -> u32 {
-    let mut distance: u32 = 0;
+fn calculate_distance(program: &str) -> usize {
     let mut waypoints = WAYPOINTS.iter().cycle();
     waypoints.next();
 
-    for target in program.chars() {
-        distance += 1;
-        while *waypoints.next().unwrap() != target {
-            distance += 1;
-        }
-    }
-
-    distance
+    program
+        .chars()
+        .map(|c| waypoints.position(|&n| n == c).unwrap() + 1)
+        .sum()
 }
 
 #[cfg(test)]
@@ -36,7 +31,7 @@ mod tests {
     #[case("roygbv", 11)]
     #[case("vbgyor", 30)]
     #[case("vvvvvv", 35)]
-    fn solves_part_1(#[case] input: &str, #[case] expected: u32) {
+    fn calculates_distance(#[case] input: &str, #[case] expected: usize) {
         assert_eq!(calculate_distance(input), expected);
     }
 }
