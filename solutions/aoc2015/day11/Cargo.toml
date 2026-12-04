@@ -6,7 +6,7 @@ edition = "2024"
 [dependencies]
 aoc-client.workspace = true
 common-macros.workspace = true
-itertools = "0.15.0"
+itertools.workspace = true
 
 [dev-dependencies]
 rstest.workspace = true

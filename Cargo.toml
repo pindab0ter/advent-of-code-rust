@@ -6,4 +6,7 @@ members = ["aoc-client", "common", "common-macros", "solutions/aoc*/day*"]
 aoc-client = { path = "aoc-client" }
 common = { path = "common" }
 common-macros = { path = "common-macros" }
-rstest = "0.26.1"
+rstest = "0.29.1"
+indoc = "2.0.8"
+itertools = "0.15.0"
+regex = "1.13.2"

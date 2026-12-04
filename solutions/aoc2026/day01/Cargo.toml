@@ -7,4 +7,4 @@ edition = "2024"
 aoc-client.workspace = true
 
 [dev-dependencies]
-indoc = "2.0.8"
+indoc.workspace = true
