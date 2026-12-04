@@ -38,7 +38,7 @@ mod tests {
     #[case("abcdefgh", "abcdffaa")]
     #[case("ghijklmn", "ghjaabcc")]
     // Custom cases
-    #[case("aaaaaaaz", "aaaaaaba")]
+    #[case("aaaaaaaz", "aaaaabcc")]
     fn finds_next_valid_password(#[case] input: &str, #[case] expected: &str) {
         let mut password = input.parse::<Password>().unwrap();
         password.next_valid_password();

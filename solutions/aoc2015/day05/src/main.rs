@@ -25,7 +25,7 @@ fn contains_three_vowels(string: &str) -> bool {
         .as_bytes()
         .iter()
         .filter(|c| matches!(c, b'a' | b'e' | b'i' | b'o' | b'u'))
-        .nth(3)
+        .nth(2)
         .is_some()
 }
 
