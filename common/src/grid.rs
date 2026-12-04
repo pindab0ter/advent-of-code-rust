@@ -2,7 +2,7 @@ use crate::point::Point;
 use std::cmp::{max, min};
 use std::fmt;
 use std::fmt::{Display, Formatter, Write};
-use std::iter::repeat_with;
+use std::iter::{StepBy, repeat_with};
 use std::ops::{Index, IndexMut};
 use std::slice::Iter;
 
@@ -49,6 +49,39 @@ impl<T: Clone> Grid<T> {
             height,
             data: vec![value; width * height],
         }
+    }
+}
+
+impl<T> From<Vec<Vec<T>>> for Grid<T> {
+    fn from(vec: Vec<Vec<T>>) -> Self {
+        let element_count: usize = vec.iter().map(Vec::len).sum();
+        assert!(element_count > 0, "expected more than 0 elements");
+
+        let width = vec[0].len();
+        let height = vec.len();
+
+        let uneven_row_index = vec.iter().position(|row| row.len() != width);
+        assert!(
+            uneven_row_index.is_none(),
+            "row {} holds {} items, expected {width}",
+            uneven_row_index.unwrap(),
+            vec[uneven_row_index.unwrap()].len()
+        );
+
+        Grid {
+            width,
+            height,
+            data: vec.into_iter().flatten().collect(),
+        }
+    }
+}
+
+impl<A> FromIterator<Vec<A>> for Grid<A> {
+    fn from_iter<T>(iter: T) -> Self
+    where
+        T: IntoIterator<Item = Vec<A>>,
+    {
+        iter.into_iter().collect::<Vec<_>>().into()
     }
 }
 // endregion
@@ -103,6 +136,24 @@ impl<T: Copy> Grid<T> {
         }
     }
 }
+
+impl<T> Grid<T> {
+    pub fn map<R, F>(&self, mut f: F) -> Grid<R>
+    where
+        F: FnMut((usize, usize), &T) -> R,
+    {
+        Grid {
+            width: self.width,
+            height: self.height,
+            data: self
+                .data
+                .iter()
+                .enumerate()
+                .map(|(i, element)| f((i % self.width, i / self.width), element))
+                .collect(),
+        }
+    }
+}
 // endregion
 
 // region Indexing
@@ -134,6 +185,34 @@ impl<T, I: GridIndex> IndexMut<I> for Grid<T> {
     fn index_mut(&mut self, index: I) -> &mut Self::Output {
         let offset = self.offset(index);
         &mut self.data[offset]
+    }
+}
+
+impl<T> Grid<T> {
+    pub fn row(&self, y: usize) -> &[T] {
+        assert!(
+            y <= self.height,
+            "row {y} out of bounds (height {})",
+            self.height
+        );
+        &self.data[y * self.width..(y + 1) * self.width]
+    }
+
+    pub fn rows(&self) -> std::slice::ChunksExact<'_, T> {
+        self.data.chunks_exact(self.width)
+    }
+
+    pub fn column(&self, x: usize) -> StepBy<Iter<'_, T>> {
+        assert!(
+            x <= self.width,
+            "column {x} out of bounds (width {})",
+            self.width
+        );
+        self.data[x..].iter().step_by(self.width)
+    }
+
+    pub fn columns(&self) -> impl Iterator<Item = StepBy<Iter<'_, T>>> {
+        (0..self.width).map(move |x| self.column(x))
     }
 }
 // endregion
