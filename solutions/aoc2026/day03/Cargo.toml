@@ -1,0 +1,13 @@
+[package]
+name = "aoc2026-day03-foggy-forest"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+aoc-client.workspace = true
+common.workspace = true
+itertools.workspace = true
+
+[dev-dependencies]
+rstest.workspace = true
+indoc.workspace = true
