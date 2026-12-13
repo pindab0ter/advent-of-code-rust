@@ -62,8 +62,8 @@ fn square_count(grid: &Grid<Plot>) -> usize {
 fn rotated_square_count(grid: &Grid<Plot>) -> usize {
     let mut count = 0;
 
-    for ((x, y), plot) in grid.enumerate() {
-        if *plot == Ground {
+    for ((x, y), &plot) in grid.indexed_iter() {
+        if plot == Ground {
             continue;
         }
 
