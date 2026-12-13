@@ -1,10 +1,10 @@
 //! [All in a Single Night](https://adventofcode.com/2015/day/9)
 
 use aoc_client::input;
+use common::grid::Grid;
 use common::timed;
 use common_macros::timed;
 use itertools::Itertools;
-use common::grid::Grid;
 
 type Distance = u32;
 
@@ -44,10 +44,7 @@ fn main() {
     let grid = parse(&input);
 
     let (shortest_route, longest_route) = timed("calculating shortest and longest route", || {
-        route_distances(&grid)
-            .minmax()
-            .into_option()
-            .unwrap()
+        route_distances(&grid).minmax().into_option().unwrap()
     });
 
     println!("The shortest route visiting all destinations is: {shortest_route}");
