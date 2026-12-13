@@ -138,20 +138,11 @@ impl<T: Copy> Grid<T> {
 }
 
 impl<T> Grid<T> {
-    pub fn map<R, F>(&self, mut f: F) -> Grid<R>
-    where
-        F: FnMut((usize, usize), &T) -> R,
-    {
-        Grid {
-            width: self.width,
-            height: self.height,
-            data: self
-                .data
-                .iter()
-                .enumerate()
-                .map(|(i, element)| f((i % self.width, i / self.width), element))
-                .collect(),
-        }
+    pub fn enumerate(&self) -> impl Iterator<Item = ((usize, usize), &T)> {
+        self.data
+            .iter()
+            .enumerate()
+            .map(|(i, element)| (self.coords(i), element))
     }
 }
 // endregion
@@ -189,6 +180,19 @@ impl<T, I: GridIndex> IndexMut<I> for Grid<T> {
 }
 
 impl<T> Grid<T> {
+    pub fn get<I: GridIndex>(&self, index: I) -> Option<&T> {
+        let (x, y) = index.coords();
+        if x >= self.width || y >= self.height {
+            return None;
+        }
+
+        self.data.get(self.offset((x, y)))
+    }
+
+    fn coords(&self, i: usize) -> (usize, usize) {
+        (i % self.width, i / self.width)
+    }
+
     pub fn row(&self, y: usize) -> &[T] {
         assert!(
             y <= self.height,

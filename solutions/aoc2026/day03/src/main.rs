@@ -11,6 +11,9 @@ fn main() {
 
     let square_count = square_count(&grid);
     println!("There are {square_count} squares in the map");
+
+    let rotated_square_count = rotated_square_count(&grid);
+    println!("There are {rotated_square_count} squares in the map when including rotations");
 }
 
 #[derive(PartialEq)]
@@ -54,6 +57,38 @@ fn square_count(grid: &Grid<Plot>) -> usize {
                 .count()
         })
         .sum()
+}
+
+fn rotated_square_count(grid: &Grid<Plot>) -> usize {
+    let mut count = 0;
+
+    for ((x, y), plot) in grid.enumerate() {
+        if *plot == Ground {
+            continue;
+        }
+
+        for dx in 1..grid.width - x {
+            for dy in 0..grid.height - y {
+                let (x1, y1) = (x, y);
+                let (x2, y2) = (x + dx, y + dy);
+                let (Some(x3), y3) = (x2.checked_sub(dy), y2 + dx) else {
+                    continue;
+                };
+                let (Some(x4), y4) = (x3.checked_sub(dx), y3 - dy) else {
+                    continue;
+                };
+
+                if grid[(x2, y2)] == Tree
+                    && grid.get((x3, y3)) == Some(&Tree)
+                    && grid.get((x4, y4)) == Some(&Tree)
+                {
+                    count += 1;
+                }
+            }
+        }
+    }
+
+    count
 }
 
 #[cfg(test)]
@@ -136,5 +171,75 @@ mod tests {
     "}, 30)]
     fn counts_squares(#[case] input: &str, #[case] expected: usize) {
         assert_eq!(square_count(&parse(input)), expected);
+    }
+
+    #[rstest]
+    #[case(indoc!{"
+        #...#
+        .....
+        .....
+        .....
+        #...#
+    "}, 1)]
+    #[case(indoc!{"
+        .#...
+        ....#
+        .....
+        #....
+        ...#.
+    "}, 1)]
+    #[case(indoc!{"
+        ..#..
+        .....
+        #...#
+        .....
+        ..#..
+    "}, 1)]
+    #[case(indoc!{"
+        ....#..
+        .......
+        #......
+        .......
+        ......#
+        .......
+        ..#....
+    "}, 1)]
+    #[case(indoc!{"
+        #..#..#
+        .......
+        .......
+        #..#..#
+        .......
+        .......
+        #..#..#
+    "}, 6)]
+    #[case(indoc!{"
+        ..#....
+        ....#..
+        .#....#
+        ...#...
+        #....#.
+        ..#....
+        ....#..
+    "}, 6)]
+    #[case(indoc!{"
+        #.###
+        .##.#
+        ##.##
+        .#.#.
+        .##.#
+    "}, 5)]
+    #[case(indoc!{"
+        #######
+        #######
+        #######
+        #######
+        #######
+        #######
+        #######
+    "}, 196)]
+
+    fn counts_rotated_squares(#[case] input: &str, #[case] expected: usize) {
+        assert_eq!(rotated_square_count(&parse(input)), expected);
     }
 }
