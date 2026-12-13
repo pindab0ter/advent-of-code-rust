@@ -50,7 +50,7 @@ fn square_count(grid: &Grid<Plot>) -> usize {
                 .filter(|&[x1, x2]| {
                     let y_below = x2 - x1 + y;
 
-                    y_below < grid.height
+                    y_below < grid.height()
                         && grid[(x1, y_below)] == Tree
                         && grid[(x2, y_below)] == Tree
                 })
@@ -67,9 +67,8 @@ fn rotated_square_count(grid: &Grid<Plot>) -> usize {
             continue;
         }
 
-        for dx in 1..grid.width - x {
-            for dy in 0..grid.height - y {
-                let (x1, y1) = (x, y);
+        for dx in 1..grid.width() - x {
+            for dy in 0..grid.height() - y {
                 let (x2, y2) = (x + dx, y + dy);
                 let (Some(x3), y3) = (x2.checked_sub(dy), y2 + dx) else {
                     continue;

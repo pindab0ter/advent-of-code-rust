@@ -55,7 +55,7 @@ fn main() {
 }
 
 fn route_distances(grid: &Grid<Distance>) -> impl Iterator<Item = Distance> {
-    let all_possible_routes = (0..grid.width).permutations(grid.width);
+    let all_possible_routes = (0..grid.width()).permutations(grid.width());
 
     all_possible_routes.map(|route| {
         route

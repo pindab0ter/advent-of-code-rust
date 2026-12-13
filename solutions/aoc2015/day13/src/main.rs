@@ -12,7 +12,7 @@ fn main() {
     let input = input(2015, 13);
 
     let preferences = parse(&input);
-    let guest_count = preferences.width;
+    let guest_count = preferences.width();
     let seating_arrangements = generate_seating_arrangements(guest_count);
     let happiness_per_arrangement = calculate_happiness(seating_arrangements, &preferences);
 
@@ -22,14 +22,14 @@ fn main() {
     );
 
     let mut preferences_including_self =
-        Grid::<Happiness>::new(preferences.width + 1, preferences.height + 1);
+        Grid::<Happiness>::new(preferences.width() + 1, preferences.height() + 1);
     preferences_including_self.map_rect(
         (0, 0),
-        (preferences.width - 1, preferences.height - 1),
+        (preferences.width() - 1, preferences.height() - 1),
         |(x, y), _| preferences[(x, y)],
     );
 
-    let guest_count = preferences_including_self.width;
+    let guest_count = preferences_including_self.width();
     let seating_arrangements = generate_seating_arrangements(guest_count);
     let happiness_per_arrangement =
         calculate_happiness(seating_arrangements, &preferences_including_self);
@@ -45,7 +45,7 @@ fn calculate_happiness(
     seating_arrangements: Vec<Vec<GuestId>>,
     preferences: &Grid<Happiness>,
 ) -> Vec<Happiness> {
-    let guest_count = preferences.width;
+    let guest_count = preferences.width();
 
     seating_arrangements
         .into_iter()
@@ -130,7 +130,7 @@ mod tests {
     #[test]
     fn finds_the_highest_happiness() {
         let preferences = parse(EXAMPLE);
-        let guest_count = preferences.width;
+        let guest_count = preferences.width();
         let seating_arrangements = generate_seating_arrangements(guest_count);
         let happiness_per_arrangement = calculate_happiness(seating_arrangements, &preferences);
 

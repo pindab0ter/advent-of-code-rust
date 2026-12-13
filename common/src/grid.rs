@@ -8,12 +8,20 @@ use std::slice::Iter;
 
 #[derive(Debug)]
 pub struct Grid<T> {
-    pub width: usize,
-    pub height: usize,
+    width: usize,
+    height: usize,
     data: Vec<T>,
 }
 
 impl<T> Grid<T> {
+    pub fn width(&self) -> usize {
+        self.width
+    }
+
+    pub fn height(&self) -> usize {
+        self.height
+    }
+
     fn offset(&self, index: impl GridIndex) -> usize {
         let (x, y) = index.coords();
         assert!(
