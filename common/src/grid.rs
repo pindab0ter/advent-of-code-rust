@@ -203,7 +203,7 @@ impl<T> Grid<T> {
 
     pub fn row(&self, y: usize) -> &[T] {
         assert!(
-            y <= self.height,
+            y < self.height,
             "row {y} out of bounds (height {})",
             self.height
         );
@@ -216,7 +216,7 @@ impl<T> Grid<T> {
 
     pub fn column(&self, x: usize) -> StepBy<Iter<'_, T>> {
         assert!(
-            x <= self.width,
+            x < self.width,
             "column {x} out of bounds (width {})",
             self.width
         );
