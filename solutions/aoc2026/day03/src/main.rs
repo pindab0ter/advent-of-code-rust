@@ -3,6 +3,7 @@
 use crate::Plot::{Ground, Tree};
 use aoc_client::input;
 use common::grid::Grid;
+use common::timed;
 use itertools::Itertools;
 
 fn main() {
@@ -12,26 +13,35 @@ fn main() {
     let square_count = square_count(&grid);
     println!("There are {square_count} squares in the map");
 
-    let rotated_square_count = rotated_square_count(&grid);
+    let rotated_square_count = timed("counting rotated squares", || rotated_square_count(&grid));
     println!("There are {rotated_square_count} squares in the map when including rotations");
 }
 
-#[derive(PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Plot {
     Tree,
     Ground,
+}
+
+trait TreeLookup {
+    fn is_tree(&self, x: usize, y: usize) -> bool;
+}
+
+impl TreeLookup for Grid<Plot> {
+    fn is_tree(&self, x: usize, y: usize) -> bool {
+        self.get((x, y)) == Some(&Tree)
+    }
 }
 
 fn parse(input: &str) -> Grid<Plot> {
     input
         .lines()
         .map(|line| {
-            line.chars()
-                .map(|plot| match plot {
-                    '.' => Ground,
-                    _ => Tree,
-                })
-                .collect::<Vec<_>>()
+            line.chars().map(|plot| match plot {
+                '.' => Ground,
+                '#' => Tree,
+                other => panic!("unexpected plot {other:?}"),
+            })
         })
         .collect()
 }
@@ -42,17 +52,13 @@ fn square_count(grid: &Grid<Plot>) -> usize {
         .map(|(y, row)| {
             // Get all possible pairs of trees in this row as row index (x coord)
             row.iter()
-                .enumerate()
-                .filter(|&(_, plot)| *plot == Tree)
-                .map(|(x, _)| x)
+                .positions(|&plot| plot == Tree)
                 .array_combinations()
                 // Check if there are trees below them at the same distance
                 .filter(|&[x1, x2]| {
                     let y_below = x2 - x1 + y;
 
-                    y_below < grid.height()
-                        && grid[(x1, y_below)] == Tree
-                        && grid[(x2, y_below)] == Tree
+                    grid.is_tree(x1, y_below) && grid.is_tree(x2, y_below)
                 })
                 .count()
         })
@@ -60,34 +66,33 @@ fn square_count(grid: &Grid<Plot>) -> usize {
 }
 
 fn rotated_square_count(grid: &Grid<Plot>) -> usize {
-    let mut count = 0;
-
-    for ((x, y), &plot) in grid.indexed_iter() {
-        if plot == Ground {
-            continue;
-        }
-
-        for dx in 1..grid.width() - x {
-            for dy in 0..grid.height() - y {
-                let (x2, y2) = (x + dx, y + dy);
-                let (Some(x3), y3) = (x2.checked_sub(dy), y2 + dx) else {
-                    continue;
-                };
-                let (Some(x4), y4) = (x3.checked_sub(dx), y3 - dy) else {
-                    continue;
-                };
-
-                if grid[(x2, y2)] == Tree
-                    && grid.get((x3, y3)) == Some(&Tree)
-                    && grid.get((x4, y4)) == Some(&Tree)
-                {
-                    count += 1;
-                }
+    grid.indexed_iter()
+        .filter_map(|(xy, &plot)| (plot == Tree).then_some(xy))
+        .array_combinations()
+        .filter(|&[(x1, y1), (x2, y2)]| {
+            if x2 <= x1 {
+                return false;
             }
-        }
-    }
 
-    count
+            let (dx, dy) = (x2 - x1, y2 - y1);
+            let Some(x3) = x2.checked_sub(dy) else {
+                return false;
+            };
+
+            let y3 = y2 + dx;
+            if y3 >= grid.height() {
+                return false;
+            }
+
+            let Some(x4) = x3.checked_sub(dx) else {
+                return false;
+            };
+
+            let y4 = y3 - dy;
+
+            grid.is_tree(x3, y3) && grid.is_tree(x4, y4)
+        })
+        .count()
 }
 
 #[cfg(test)]
