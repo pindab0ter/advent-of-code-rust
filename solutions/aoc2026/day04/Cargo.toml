@@ -1,0 +1,13 @@
+[package]
+name = "aoc2026-day04-perilous-pier"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+aoc-client.workspace = true
+common.workspace = true
+common-macros.workspace = true
+log = "0.4.33"
+
+[dev-dependencies]
+rstest.workspace = true
