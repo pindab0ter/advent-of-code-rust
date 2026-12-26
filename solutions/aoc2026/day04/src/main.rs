@@ -1,10 +1,6 @@
 //! [Perilous Pier](https://adventofcode.com/2026/day/4)
 
-use crate::Color::*;
 use aoc_client::input;
-use std::fmt::Debug;
-
-type Barcode = Vec<Option<Color>>;
 
 #[derive(Debug, PartialEq, Copy, Clone)]
 enum Color {
@@ -19,50 +15,44 @@ enum Color {
 fn main() {
     let input = input(2026, 4);
 
-    let sum_of_shortest_instructions: usize = input
+    let total_instruction_count: usize = input
         .lines()
         .map(parse)
-        .map(generate_instructions)
+        .map(|barcode| find_shortest_instructions(&barcode))
         .map(|instructions| instructions.len())
         .sum();
 
-    println!("The total number of required instructions is {sum_of_shortest_instructions}");
+    println!("The total number of required instructions is {total_instruction_count}");
 
-    let shortest_instruction = generate_instructions(parse(&input.replace("\n", ""))).len();
+    let combined_barcode = parse(&input.replace('\n', ""));
+    let combined_instruction_count = find_shortest_instructions(&combined_barcode).len();
 
-    println!("The shortest possible instruction is {shortest_instruction}");
+    println!("The shortest possible instruction is {combined_instruction_count}");
 }
 
-fn generate_instructions(barcode: Barcode) -> Vec<Option<Color>> {
-    let mut candidate = vec![];
-    'instruction_size: for instruction_size in 1..=barcode.len() {
-        candidate = barcode[..instruction_size].to_vec();
-        let mut candidate_failed = false;
-        'barcode_chunk: for barcode_chunk in barcode.chunks(instruction_size) {
-            for i in 0..barcode_chunk.len() {
-                let candidate_i = i % instruction_size;
-                if let a = candidate[candidate_i]
-                    && let b = barcode_chunk[i]
-                    && a.is_some()
-                    && b.is_some()
-                    && a != b
-                {
-                    candidate_failed = true;
-                    break 'barcode_chunk;
-                }
-                if candidate[candidate_i].is_none() && barcode_chunk[i].is_some() {
-                    candidate[candidate_i] = barcode_chunk[i]
-                }
+fn find_shortest_instructions(barcode: &[Option<Color>]) -> Vec<Option<Color>> {
+    (1..=barcode.len())
+        .find_map(|len| instructions_of_len(barcode, len))
+        .unwrap()
+}
+
+fn instructions_of_len(barcode: &[Option<Color>], len: usize) -> Option<Vec<Option<Color>>> {
+    let mut candidate = barcode[..len].to_vec();
+    for chunk in barcode.chunks(len).skip(1) {
+        for (instruction, &barcode_element) in candidate.iter_mut().zip(chunk) {
+            match (*instruction, barcode_element) {
+                (Some(x), Some(y)) if x != y => return None,
+                (None, Some(y)) => *instruction = Some(y),
+                _ => {}
             }
         }
-        if !candidate_failed {
-            break 'instruction_size;
-        }
     }
-    candidate
+    Some(candidate)
 }
 
-fn parse(line: &str) -> Barcode {
+fn parse(line: &str) -> Vec<Option<Color>> {
+    use crate::Color::*;
+
     line.chars()
         .map(|c| match c {
             'r' => Some(Red),
@@ -92,16 +82,12 @@ mod tests {
     #[case("???", 1)]
     // Custom cases
     #[case("ry", 2)]
-    fn generates_shortest_possible_instructions(#[case] input: &str, #[case] expected: usize) {
-        assert_eq!(generate_instructions(parse(input)).len(), expected);
-    }
-
-    #[rstest]
+    // Part 2
     #[case(
         "rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r",
         16
     )]
-    fn generates_shortest_possible_instruction(#[case] input: &str, #[case] expected: usize) {
-        assert_eq!(generate_instructions(parse(input)).len(), expected);
+    fn generates_shortest_possible_instructions(#[case] input: &str, #[case] expected: usize) {
+        assert_eq!(find_shortest_instructions(&parse(input)).len(), expected);
     }
 }
