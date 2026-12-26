@@ -19,14 +19,18 @@ enum Color {
 fn main() {
     let input = input(2026, 4);
 
-    let answer: usize = input
+    let sum_of_shortest_instructions: usize = input
         .lines()
         .map(parse)
         .map(generate_instructions)
         .map(|instructions| instructions.len())
         .sum();
 
-    println!("The total number of required instructions is {answer}");
+    println!("The total number of required instructions is {sum_of_shortest_instructions}");
+
+    let shortest_instruction = generate_instructions(parse(&input.replace("\n", ""))).len();
+
+    println!("The shortest possible instruction is {shortest_instruction}");
 }
 
 fn generate_instructions(barcode: Barcode) -> Vec<Option<Color>> {
@@ -89,6 +93,15 @@ mod tests {
     // Custom cases
     #[case("ry", 2)]
     fn generates_shortest_possible_instructions(#[case] input: &str, #[case] expected: usize) {
+        assert_eq!(generate_instructions(parse(input)).len(), expected);
+    }
+
+    #[rstest]
+    #[case(
+        "rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r",
+        16
+    )]
+    fn generates_shortest_possible_instruction(#[case] input: &str, #[case] expected: usize) {
         assert_eq!(generate_instructions(parse(input)).len(), expected);
     }
 }
