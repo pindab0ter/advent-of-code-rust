@@ -3,90 +3,95 @@ use Button::*;
 
 #[derive(Debug)]
 pub struct FancyMicrowave {
-    state: Vec<u32>,
+    value: u32,
 }
 
 impl FancyMicrowave {
     pub fn new() -> Self {
-        FancyMicrowave { state: vec![0] }
+        FancyMicrowave { value: 0 }
     }
 
-    pub fn from(sequence: &[Button]) -> Self {
+    pub fn from_value(value: u32) -> Self {
+        FancyMicrowave { value }
+    }
+
+    pub fn from_buttons(sequence: &[Button]) -> Self {
         let mut fancy_microwave = FancyMicrowave::new();
 
         for &button in sequence {
-            fancy_microwave.press(button);
+            let _ = fancy_microwave.press(button);
         }
 
         fancy_microwave
     }
 
-    pub fn value(&self) -> u32 {
-        self.state.iter().fold(0, |acc, &x| acc * 10 + x)
+    pub fn try_set(&mut self, value: u32) -> Result<u32, &'static str> {
+        const MAX_VALUE: u32 = 9999;
+
+        if value > MAX_VALUE {
+            return Err("more than four digits");
+        }
+
+        self.value = value;
+        Ok(value)
     }
 
-    pub fn press(&mut self, button: Button) {
+    pub fn get(&self) -> u32 {
+        self.value
+    }
+
+    pub fn press(&mut self, button: Button) -> Result<u32, &'static str> {
         match button {
-            Append(a) => self.append(a),
-            Multiply(a) => self.multiply(a),
-            Divide(a) => self.divide(a),
+            Append(digit) => self.append(digit),
+            Multiply(factor) => self.multiply(factor),
+            Divide(divisor) => self.divide(divisor),
             Replace(a, b) => self.replace(a, b),
             Octal => self.octal(),
             Backspace => self.backspace(),
         }
     }
 
-    fn append(&mut self, a: u32) {
-        if self.state == [0] {
-            self.state = vec![a];
+    fn append(&mut self, digit: u32) -> Result<u32, &'static str> {
+        if self.get() == 0 {
+            self.try_set(digit)
         } else {
-            self.state.push(a);
+            self.try_set(self.value * 10 + digit)
         }
     }
 
-    fn multiply(&mut self, a: u32) {
-        self.state = digits(self.value() * a);
+    fn multiply(&mut self, factor: u32) -> Result<u32, &'static str> {
+        self.try_set(self.get() * factor)
     }
 
-    fn divide(&mut self, a: u32) {
-        self.state = digits(self.value() / a);
+    fn divide(&mut self, divisor: u32) -> Result<u32, &'static str> {
+        self.try_set(self.get() / divisor)
     }
 
-    fn replace(&mut self, from: u32, to: u32) {
-        for digit in &mut self.state {
-            if *digit == from {
-                *digit = to;
-            }
-        }
+    fn replace(&mut self, from: u32, to: u32) -> Result<u32, &'static str> {
+        self.try_set(map_digits(self.get(), |d| if d == from { to } else { d }))
     }
 
-    fn octal(&mut self) {
-        self.state = digits(to_octal(self.value()));
+    fn octal(&mut self) -> Result<u32, &'static str> {
+        self.try_set(to_octal(self.get()))
     }
 
-    fn backspace(&mut self) {
-        self.state.pop();
-
-        if self.state.is_empty() {
-            self.state = vec![0];
-        }
+    fn backspace(&mut self) -> Result<u32, &'static str> {
+        self.try_set(self.get() / 10)
     }
 }
 
-fn digits(value: u32) -> Vec<u32> {
-    let mut x = value;
-    let mut result = Vec::new();
+fn map_digits(mut n: u32, f: impl Fn(u32) -> u32) -> u32 {
+    let mut result = 0;
+    let mut place = 1;
 
     loop {
-        result.push(x % 10);
-        x /= 10;
-        if x == 0 {
-            break;
+        result += f(n % 10) * place;
+        n /= 10;
+        if n == 0 {
+            return result;
         }
+        place *= 10;
     }
-
-    result.reverse();
-    result
 }
 
 fn to_octal(mut n: u32) -> u32 {

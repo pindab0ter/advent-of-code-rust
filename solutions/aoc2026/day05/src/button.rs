@@ -1,9 +1,9 @@
 use crate::button::Button::*;
-use std::fmt::{Display, Formatter};
+use std::fmt::{Debug, Formatter};
 
 const ZERO: u8 = b'0';
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, Eq, PartialEq, Hash)]
 pub enum Button {
     Append(u32),
     Multiply(u32),
@@ -33,7 +33,7 @@ impl Button {
     }
 }
 
-impl Display for Button {
+impl Debug for Button {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
             Append(a) => write!(f, "[{a}]"),
@@ -42,8 +42,6 @@ impl Display for Button {
             Replace(a, b) => write!(f, "[{a}->{b}]"),
             Octal => write!(f, "[oct]"),
             Backspace => write!(f, "[bksp]"),
-        }?;
-
-        Ok(())
+        }
     }
 }

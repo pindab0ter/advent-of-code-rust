@@ -6,20 +6,52 @@ mod fancy_microwave;
 use crate::button::Button;
 use crate::fancy_microwave::FancyMicrowave;
 use aoc_client::input;
-use common::timed;
+use common::benchmarked;
 use itertools::{Itertools, iproduct};
+use std::collections::HashSet;
 
 fn main() {
     let buttons = parse(&input(2026, 5));
 
-    let sum: u32 = timed("processing sequences", || {
-        three_button_sequences(&buttons)
-            .map(|sequence| FancyMicrowave::from(&sequence).value())
-            .unique()
-            .sum()
-    });
+    let three_press_sum: u32 =
+        benchmarked("summing three button values", || three_press_sum(&buttons));
 
-    println!("The sum of every number reachable in at least three button presses is: {sum}");
+    println!("The sum of every number reachable in three button presses is: {three_press_sum}");
+
+    let sum_of_all_numbers: u32 =
+        benchmarked("summing reachable values", || reachable_sum(&buttons));
+
+    println!("The sum of all reachable numbers with at most four digits is: {sum_of_all_numbers}");
+}
+
+fn three_press_sum(buttons: &[Button]) -> u32 {
+    let first_buttons = buttons
+        .iter()
+        .filter(|&button| button.is_valid_first_button());
+
+    iproduct!(first_buttons, buttons, buttons)
+        .map(|(&a, &b, &c)| [a, b, c])
+        .map(|sequence| FancyMicrowave::from_buttons(&sequence).get())
+        .unique()
+        .sum()
+}
+
+fn reachable_sum(buttons: &[Button]) -> u32 {
+    fn explore(value: u32, reached: &mut HashSet<u32>, buttons: &[Button]) {
+        if !reached.insert(value) {
+            return;
+        }
+
+        for &button in buttons {
+            if let Ok(next) = FancyMicrowave::from_value(value).press(button) {
+                explore(next, reached, buttons);
+            }
+        }
+    }
+
+    let mut reached = HashSet::new();
+    explore(0, &mut reached, buttons);
+    reached.iter().sum()
 }
 
 fn parse(line: &str) -> Vec<Button> {
@@ -27,14 +59,6 @@ fn parse(line: &str) -> Vec<Button> {
         .filter(|s| !s.is_empty())
         .map(Button::parse)
         .collect()
-}
-
-fn three_button_sequences(buttons: &[Button]) -> impl Iterator<Item = [Button; 3]> {
-    let first_buttons = buttons
-        .iter()
-        .filter(|button| button.is_valid_first_button());
-
-    iproduct!(first_buttons, buttons, buttons).map(|(a, b, c)| [*a, *b, *c])
 }
 
 #[cfg(test)]
@@ -64,8 +88,12 @@ mod tests {
     #[case("[9][*9][9]", 819)]
     #[case("[9][9][*9]", 891)]
     #[case("[9][9][9]", 999)]
-    fn solves_part_1(#[case] input: &str, #[case] expected: u32) {
-        let fancy_microwave = FancyMicrowave::from(&parse(input));
-        assert_eq!(fancy_microwave.value(), expected);
+    #[case("[9][9][9][9]", 9999)]
+    #[case("[9][9][9][9][9]", 9999)]
+    #[case("[4][0][9][6][*2]", 8192)]
+    #[case("[4][0][9][6][*2][*2]", 8192)]
+    fn shows_value_after_presses(#[case] input: &str, #[case] expected: u32) {
+        let fancy_microwave = FancyMicrowave::from_buttons(&parse(input));
+        assert_eq!(fancy_microwave.get(), expected);
     }
 }
